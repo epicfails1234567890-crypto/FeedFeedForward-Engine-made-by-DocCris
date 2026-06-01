@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Red Profunda Optimizada</title>
+    <style>
+        body { background-color: #0f172a; color: #f8fafc; font-family: 'Segoe UI', sans-serif; display: flex; flex-direction: column; align-items: center; padding: 20px; }
+        .container { background-color: #1e293b; padding: 2rem; border-radius: 12px; border: 1px solid #334155; width: 95%; max-width: 1000px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+        h2 { text-align: center; color: #38bdf8; }
+        .config { background: #0f172a; padding: 15px; border-radius: 8px; margin-bottom: 20px; text-align: center; border: 1px solid #38bdf8; }
+        table { width: 100%; border-collapse: collapse; }
+        td, th { padding: 8px; border-bottom: 1px solid #334155; text-align: center; }
+        input { background-color: #1e293b; border: 1px solid #38bdf8; color: #fff; padding: 5px; border-radius: 4px; text-align: center; font-family: monospace; }
+        .target-box { width: 80px; color: #38bdf8; font-weight: bold; }
+        .match { color: #10b981; font-weight: bold; background: rgba(16, 185, 129, 0.1); }
+        .no-match { color: #ef4444; }
+        .stats { margin-top: 10px; font-size: 0.8rem; color: #94a3b8; text-align: center; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>Entrenamiento Profundo: Backpropagation</h2>
+    <div class="config">
+        Arquitectura: <input type="text" id="capas-input" value="4, 6, 2" style="width: 150px;" onchange="reiniciar()">
+        <small style="display:block; margin-top:5px; color:#64748b;">(Cada número es una capa oculta. Ej: 8, 4, 8)</small>
+    </div>
+    
+    <table>
+        <thead>
+            <tr>
+                <th>Inputs</th>
+                <th>Objetivo (X,Y,Z)</th>
+                <th>Predicción (Decimal)</th>
+                <th>Estado</th>
+            </tr>
+        </thead>
+        <tbody id="tabla"></tbody>
+    </table>
+    <div class="stats" id="info-error">Calculando error...</div>
+</div>
+<script src="DeepDeepForward.js"></script>
+<script>
+function render() {
+    let errorTotal = 0;
+    // TRUCO DE VELOCIDAD: Entrenamos 50 veces por cada frame
+    for (let e = 0; e < 50; e++) {
+        for (let i = 0; i < 8; i++) {
+            const a=(i>>2)&1, b=(i>>1)&1, c=i&1;
+            const target = document.getElementById(`obj_${i}`).value.split(',').map(Number);
+            brain.entrenar([a,b,c], target);
+        }
+    }
+
+    // Visualización
+    for (let i = 0; i < 8; i++) {
+        const a=(i>>2)&1, b=(i>>1)&1, c=i&1;
+        const target = document.getElementById(`obj_${i}`).value.split(',').map(Number);
+        const final = brain.forward([a,b,c]);
+        const binario = final.map(v => v > 0.5 ? 1 : 0);
+        
+        document.getElementById(`raw_${i}`).innerText = final.map(v => v.toFixed(3)).join(' | ');
+        const celdaBin = document.getElementById(`bin_${i}`);
+        celdaBin.innerText = `[${binario.join(',')}]`;
+        
+        const ok = JSON.stringify(binario) === JSON.stringify(target);
+        celdaBin.className = ok ? 'match' : 'no-match';
+        
+        target.forEach((t, idx) => errorTotal += Math.abs(t - final[idx]));
+    }
+    document.getElementById('info-error').innerText = `Error global de red: ${(errorTotal/24).toFixed(5)}`;
+    requestAnimationFrame(render);
+}
+
+reiniciar();
+render();
+</script>
+</body>
+</html>
